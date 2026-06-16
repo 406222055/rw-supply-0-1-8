@@ -301,6 +301,27 @@ th {
   background: #f7dfdf;
 }
 
+.category-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.cat-tag {
+  min-height: 32px;
+  padding: 0 14px;
+  color: var(--muted);
+  background: #eef2ef;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cat-tag.is-active {
+  color: #fff;
+  background: var(--green);
+}
+
 .form {
   display: grid;
   gap: 12px;

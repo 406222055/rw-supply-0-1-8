@@ -6,7 +6,8 @@ const state = {
   summary: {},
   supplyTasks: [],
   leaderTasks: [],
-  lowStockProducts: []
+  lowStockProducts: [],
+  currentCategory: 'all'
 };
 
 const statusTone = {
@@ -160,8 +161,9 @@ function renderLeaderTasks() {
 }
 
 function renderStockAlerts() {
-  $('#stockAlerts').innerHTML = state.lowStockProducts.length
-    ? state.lowStockProducts
+  const products = filterByCategory(state.lowStockProducts);
+  $('#stockAlerts').innerHTML = products.length
+    ? products
         .map(
           product => `
             <article class="card">
@@ -175,12 +177,46 @@ function renderStockAlerts() {
           `
         )
         .join('')
-    : '<div class="empty">暂无库存预警</div>';
+    : '<div class="empty">该分类下暂无库存预警</div>';
+}
+
+function getCategories() {
+  const categories = [...new Set(state.products.map(p => p.category).filter(Boolean))];
+  return categories.sort();
+}
+
+function renderCategoryFilter(containerId) {
+  const categories = getCategories();
+  const container = $(containerId);
+  if (!container) return;
+
+  if (!categories.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const allActive = state.currentCategory === 'all';
+  const tags = [
+    `<button class="cat-tag ${allActive ? 'is-active' : ''}" data-category="all">全部</button>`
+  ].concat(
+    categories.map(cat => {
+      const active = state.currentCategory === cat;
+      return `<button class="cat-tag ${active ? 'is-active' : ''}" data-category="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+    })
+  );
+
+  container.innerHTML = tags.join('');
+}
+
+function filterByCategory(items) {
+  if (state.currentCategory === 'all') return items;
+  return items.filter(item => item.category === state.currentCategory);
 }
 
 function renderProducts() {
-  $('#productCards').innerHTML = state.products.length
-    ? state.products
+  const products = filterByCategory(state.products);
+  $('#productCards').innerHTML = products.length
+    ? products
         .map(
           product => `
             <article class="card">
@@ -195,7 +231,7 @@ function renderProducts() {
           `
         )
         .join('')
-    : '<div class="empty">暂无商品</div>';
+    : '<div class="empty">该分类下暂无商品</div>';
 }
 
 function actionButtons(order) {
@@ -265,6 +301,8 @@ function render() {
   renderMetrics();
   renderSupplyTasks();
   renderLeaderTasks();
+  renderCategoryFilter('#productFilter');
+  renderCategoryFilter('#stockAlertsFilter');
   renderStockAlerts();
   renderProducts();
   renderOrders();
@@ -319,6 +357,13 @@ document.addEventListener('click', async event => {
   if (tab) {
     $all('.tab').forEach(item => item.classList.toggle('is-active', item === tab));
     $all('.view').forEach(item => item.classList.toggle('is-active', item.id === tab.dataset.view));
+    return;
+  }
+
+  const catTag = event.target.closest('.cat-tag');
+  if (catTag) {
+    state.currentCategory = catTag.dataset.category;
+    render();
     return;
   }
 
